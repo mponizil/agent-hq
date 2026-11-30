@@ -52,7 +52,7 @@ Each edit carries a `note` saying what changed. Every agent reads it at the star
 | `status` | `open` (Now), `later`, `approved`, `rejected`, `answered`, `done` |
 | `title`, `summary`, `recommendation`, `options[]` | The ask. Summary and recommendation are sanitized Markdown |
 | `links[]`, `media[]` | Links, and screenshots stored privately (media can be superseded, never deleted) |
-| `choice`, `response`, `decidedAt`, `decidedBy` | The owner's decision; the server stamps `decidedAt` on every close |
+| `choice`, `response`, `decidedAt`, `decidedBy` | The owner's decision; the server stamps `decidedAt` on every close. Approving an item that has options must name one of them as `choice` (400 otherwise; no first-option default) |
 | `responses[]` | Every reply the owner gave, oldest first (`{at, by, text, choice, status}`), appended by the server, so a second decision never erases the first |
 | `ackedAt`, `outcome` | The lead acknowledged it, and what it did |
 | `laterLog[]`, `laterUntil` | Moves between Now and Later; an optional day it comes back by itself |
@@ -104,8 +104,9 @@ dismisses it.
 ## API
 
 JSON over HTTPS under `/api`. The owner authenticates through the hosting provider's access layer;
-agents use revocable bearer tokens with scopes (`read`, `items`, `leads`, `brain`, `admin`, and a
-callback-only scope for the deploy workflow).
+agents use revocable bearer tokens with scopes (`read`, `items`, `leads`, `brain`, `admin`, a
+callback-only scope for the deploy workflow, and a capture-only scope that can add an inbox entry and nothing
+else, for another app forwarding what the owner captured there).
 
 **One access-layer exemption, for the whole API.** The owner's pages sit behind the hosting provider's access
 layer (single sign-on for the owner only). `/api` is exempted from it as one path-scoped bypass, and the server
@@ -165,8 +166,7 @@ visibility.
 A poller that costs no model tokens while it waits. Every minute it compares the store with what it has
 already relayed, and wakes the right agent once per event: the owner decided an item, a deploy run
 finished (after a 90-second grace, so a lead watching its own run acks first), the owner added a task or
-commented, a wait ended, a question collected the cases it needed, the owner captured something, an item
-entered Now or a lead changed one (for the chief of staff's cross-item pass), the owner pressed Start
+commented, a wait ended, a question collected the cases it needed, the owner captured something, the owner pressed Start
 on a parked task, or a watched repo had new activity (for the chief of staff, from the code host's webhook; what the
 server's own app did, and the chief of staff's own pushes, are skipped).
 

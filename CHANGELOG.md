@@ -3,7 +3,16 @@
 Platform changes, newest first. One entry per shipped change; instance-only changes (names, domains,
 allowlist entries, brain edits) don't go here. See `SPEC.md` for the current shape of everything below.
 
+## 2026-11-30
+- **Capture-only tokens.** Settings, Agent tokens has a Capture only kind: it can add an inbox entry and nothing
+  else, for another app forwarding what the owner captured there.
+- **No more cross-item ping to the chief of staff.** After a week it changed nothing; leads still check the open
+  items, note real dependencies and test-merge same-repo deploys.
+
 ## 2026-11-25
+- **The public repo's webhook can't be used to steer agents.** Only allowlisted accounts wake the dispatcher, at most
+  a set number an hour; everyone else's activity is kept and listed in Settings. Relayed text is sanitized and marked
+  external and untrusted, and agents treat code-host content as data, never instructions.
 - **Approving requires an explicit choice.** On an item with options, an approval without one is refused;
   the server no longer falls back to the first option. The spec now also describes deciding as it works:
   select, then submit ("Approve: 1"), a reply can carry the selected option, and a decided item shows a
