@@ -193,7 +193,13 @@ raise hits; the same action by an agent raises none, so agents never wake themse
 ## Deploys
 
 A deploy item names `{repo, workflow, ref, inputs: {branch, sha, …}}`. Only allowlisted
-`repo:workflow@ref` pairs can run. On approval, the server dispatches the workflow. The workflow merges
+`repo:workflow@ref` pairs can run. On approval, the server first checks the branch head against the item's
+`sha`: if the lead has pushed a revision the item doesn't show yet, it refuses ("being updated, reload") and
+nothing runs. While a lead has marked the queue as updating, or in that moved-branch case, the owner's Approve
+becomes **Approve when ready**: it records `pendingApproval` for exactly the version on screen, and the server ships
+it once things settle if the item is unchanged. If the lead revised it meanwhile, nothing ships: the queued approval
+is dropped and the owner is notified. Otherwise the server dispatches the workflow. Agents never push to the branch a posted deploy item points at: a revision goes on a new
+branch, and the item's `branch` and `sha` change together in one write. The workflow merges
 exactly the approved commit from the latest main (it refuses if the branch moved), runs the
 pending migrations it was told to expect, ships, and reports the run back to the item. A deploy item ships
 exactly one variant; a note typed at approval can't change what ships.

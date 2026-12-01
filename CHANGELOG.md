@@ -3,7 +3,18 @@
 Platform changes, newest first. One entry per shipped change; instance-only changes (names, domains,
 allowlist entries, brain edits) don't go here. See `SPEC.md` for the current shape of everything below.
 
+## 2026-12-01
+- **Approve when ready.** Approving a deploy the lead is still updating queues the approval for the version you
+  saw: it ships by itself once the update settles, and if the lead changed it, nothing ships and you're notified.
+- **Approving a deploy that's mid-revision is refused, not wasted.** If the lead pushed a new version the item
+  doesn't show yet, Approve says it's being updated and nothing runs; while the queue is marked as updating, Approve
+  asks for a confirmation first. Leads revise deploys on a new branch and swap the item's branch and sha in one write.
+
 ## 2026-11-30
+- **Captures forwarded by another app reach the chief of staff.** An inbox entry from a capture-only token counts as
+  the owner's own, so the dispatcher relays it.
+- **Replies on deploy asks reach the lead again.** The dispatcher relays the owner's reply or rejection on a deploy
+  item like any other decision; since decisions started moving the task, nothing else woke the lead.
 - **Capture-only tokens.** Settings, Agent tokens has a Capture only kind: it can add an inbox entry and nothing
   else, for another app forwarding what the owner captured there.
 - **No more cross-item ping to the chief of staff.** After a week it changed nothing; leads still check the open
