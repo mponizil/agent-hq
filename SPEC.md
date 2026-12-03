@@ -61,11 +61,12 @@ Each edit carries a `note` saying what changed. Every agent reads it at the star
 | `taskId`, `covers[]` | The task this ask is for, and other tasks a shared deploy also ships (both checked to exist). Agents can't create an item without `taskId` |
 
 **Now and Later.** Now is the open items: the badge, notifications and "inbox zero" count only these.
-Later is what the owner set aside, grouped by area, with no badge, optionally until a day.
+Later is what the owner set aside, grouped by area, with no badge, optionally until a day: a view in Work (the
+tasks), not a third queue tab.
 A task waiting on an item moves with it: Later on the item moves the task to Later, and Start brings it back
 to Now. The owner's decision hands the task back to its lead (`ready`, "your call is in"). A deploy run that
 ships with no note on the approval acks the item and marks its tasks `done`; a note or a failed run makes them
-`ready`. The Later list shows the pair as one row, the item, naming its task.
+`ready`. The Later view shows the pair as one row, the task, and Start on the task page brings its item back.
 
 **Deciding.** Picking an option only selects it; the owner decides with **one submit** whose label follows
 the state, next to Reject (Hold on a deploy), Discuss and Later:
