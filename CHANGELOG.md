@@ -3,6 +3,10 @@
 Platform changes, newest first. One entry per shipped change; instance-only changes (names, domains,
 allowlist entries, brain edits) don't go here. See `SPEC.md` for the current shape of everything below.
 
+## 2026-12-03
+- **Later moves to Work.** Later is a view in Work, by area; the Queue is Now and Decided. A set-aside item's Start
+  is on its task's page.
+
 ## 2026-12-01
 - **Approve when ready.** Approving a deploy the lead is still updating queues the approval for the version you
   saw: it ships by itself once the update settles, and if the lead changed it, nothing ships and you're notified.
