@@ -78,6 +78,12 @@ ships with no note on the approval acks the item and marks its tasks `done`; a n
 A decided item shows a one-line summary of the owner's call and a quiet **Reopen** that puts it back in Now
 (none on an approved deploy).
 
+**Discussing an item** without deciding is a comment on its task: the item page shows that task's thread
+with a box to ask the agent, and replies land there. An instance may also show the item's **owning
+agent** with a link to its session; if it does, it works it out on each read from the item's lead (else
+the task's delegated session, else the chief of staff), the same agent decisions go to, and never stores
+it, so the link follows the agent when its session moves.
+
 ### Tasks (the work)
 `tasks/<lead>-<slug>`, short ref `T-<n>`. One per piece of work, or `kind: "question"`.
 
@@ -90,7 +96,10 @@ A decided item shows a one-line summary of the owner's call and a quiet **Reopen
 
 The server keeps every change to title, status, priority, size, due, waits, labels and area as task events.
 Date and task waits **unblock themselves**: a cron moves the task to `ready` when the wait is over.
-Tasks have a comment thread shared by the owner and the lead.
+Tasks have a comment thread shared by the owner and the lead. An owner's comment wakes the agent that
+owns the task (its area's lead, else the session the task is delegated to, else the chief of staff), which
+answers in the same thread: **the thread is the record**, so a talk with the agent that did the work never
+lives only in a chat session.
 
 ### Areas and the inbox
 `areas/<id>`: `title`, `memo` (where it stands, decisions, open questions), `leadId`, `links[]`, `order`,
