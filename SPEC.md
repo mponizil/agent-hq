@@ -78,6 +78,16 @@ ships with no note on the approval acks the item and marks its tasks `done`; a n
 A decided item shows a one-line summary of the owner's call and a quiet **Reopen** that puts it back in Now
 (none on an approved deploy).
 
+**Discussing an item** without deciding happens in the session of the agent that owns it: its chat UI
+does far more than an instance's web page. Every item page shows that **owning agent** with a link to its
+session. The instance works it out on each read from the item's lead (else the task's delegated session,
+else the chief of staff), the same agent decisions go to, and never stores it, so the link follows the
+agent when its session moves. Discuss is an action in the same box as the decision
+(next to Reply, which answers and closes the item; on a task, the thread's box): it sends the owner's note
+to that agent as a comment on the task, marked with the item or task, decides nothing, and opens the
+session. The agent answers there and writes back only the outcome. An instance doesn't host the dialog
+itself unless it offers a chat UI at parity with the agent's own.
+
 ### Tasks (the work)
 `tasks/<lead>-<slug>`, short ref `T-<n>`. One per piece of work, or `kind: "question"`.
 
@@ -90,7 +100,10 @@ A decided item shows a one-line summary of the owner's call and a quiet **Reopen
 
 The server keeps every change to title, status, priority, size, due, waits, labels and area as task events.
 Date and task waits **unblock themselves**: a cron moves the task to `ready` when the wait is over.
-Tasks have a comment thread shared by the owner and the lead.
+Tasks have a comment thread shared by the owner and the lead. An owner's comment wakes the agent that
+owns the task (its area's lead, else the session the task is delegated to, else the chief of staff). Owner
+comments are Discuss notes (see Discussing an item): the agent answers in its session and writes the
+outcome back to the task, so the record of a decision never lives only in a chat session.
 
 ### Areas and the inbox
 `areas/<id>`: `title`, `memo` (where it stands, decisions, open questions), `leadId`, `links[]`, `order`,
