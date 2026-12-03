@@ -67,16 +67,28 @@ to Now. The owner's decision hands the task back to its lead (`ready`, "your cal
 ships with no note on the approval acks the item and marks its tasks `done`; a note or a failed run makes them
 `ready`. The Later list shows the pair as one row, the item, naming its task.
 
-**Deciding.** Picking an option only selects it; the owner decides with an explicit submit, kept short
-("Approve: 1"), next to Reject, Reply and Later.
+**Deciding.** Picking an option only selects it; the owner decides with **one submit** whose label follows
+the state, next to Reject (Hold on a deploy), Discuss and Later:
+- **An option selected:** "Approve: 1" (kept short). Any text goes along as a note on the approval.
+- **Text only:** "Reply". The text is the answer and nothing is approved.
+- **Neither:** the submit is disabled. On an item without options (a deploy, a brief) it is the item's own
+  action, Approve & deploy or Got it, with any text as a note.
 - **Approving requires an explicit choice.** On an item with options, an approval without one is refused
   (400); the server never falls back to the first option.
-- **A reply can carry a choice.** A reply with an option selected decides with that option; text alone is a
-  plain reply.
 - **Every decision is kept** in `responses[]`.
 
 A decided item shows a one-line summary of the owner's call and a quiet **Reopen** that puts it back in Now
 (none on an approved deploy).
+
+**Discussing an item** without deciding happens in the session of the agent that owns it: its chat UI
+does far more than an instance's web page. Every item page shows that **owning agent** with a link to its
+session. The instance works it out on each read from the item's lead (else the task's delegated session,
+else the chief of staff), the same agent decisions go to, and never stores it, so the link follows the
+agent when its session moves. Discuss is an action in the same box as the decision
+(next to the submit, which decides; on a task, the thread's box): it sends the owner's note
+to that agent as a comment on the task, marked with the item or task, decides nothing, and opens the
+session. The agent answers there and writes back only the outcome. An instance doesn't host the dialog
+itself unless it offers a chat UI at parity with the agent's own.
 
 ### Tasks (the work)
 `tasks/<lead>-<slug>`, short ref `T-<n>`. One per piece of work, or `kind: "question"`.
@@ -90,7 +102,10 @@ A decided item shows a one-line summary of the owner's call and a quiet **Reopen
 
 The server keeps every change to title, status, priority, size, due, waits, labels and area as task events.
 Date and task waits **unblock themselves**: a cron moves the task to `ready` when the wait is over.
-Tasks have a comment thread shared by the owner and the lead.
+Tasks have a comment thread shared by the owner and the lead. An owner's comment wakes the agent that
+owns the task (its area's lead, else the session the task is delegated to, else the chief of staff). Owner
+comments are Discuss notes (see Discussing an item): the agent answers in its session and writes the
+outcome back to the task, so the record of a decision never lives only in a chat session.
 
 ### Areas and the inbox
 `areas/<id>`: `title`, `memo` (where it stands, decisions, open questions), `leadId`, `links[]`, `order`,
