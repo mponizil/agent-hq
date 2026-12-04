@@ -3,7 +3,14 @@
 Platform changes, newest first. One entry per shipped change; instance-only changes (names, domains,
 allowlist entries, brain edits) don't go here. See `SPEC.md` for the current shape of everything below.
 
+## 2026-12-04
+- **Post or Discuss.** A task's comment box has Post (a plain comment, answered in the thread only if needed) beside
+  Discuss (opens the agent's session); each comment records which it is, and the agent is told.
+
 ## 2026-12-03
+- **One submit for deciding; Discuss with the agent behind an item.** Approve, Reply or the item's own action is one
+  button whose label follows what you picked, and approving needs an explicit choice. Discuss sends a note to the
+  owning agent and opens its session; every item shows that agent with a link to it.
 - **Later moves to Work.** Later is a view in Work, by area; the Queue is Now and Decided. A set-aside item's Start
   is on its task's page.
 
