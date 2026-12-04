@@ -86,7 +86,7 @@ does far more than an instance's web page. Every item page shows that **owning a
 session. The instance works it out on each read from the item's lead (else the task's delegated session,
 else the chief of staff), the same agent decisions go to, and never stores it, so the link follows the
 agent when its session moves. Discuss is an action in the same box as the decision
-(next to the submit, which decides; on a task, the thread's box): it sends the owner's note
+(next to the submit, which decides; on a task, beside Post in the thread's box): it sends the owner's note
 to that agent as a comment on the task, marked with the item or task, decides nothing, and opens the
 session. Reply answers the item and hands the task back to its lead as a decision; Discuss opens a
 conversation, decides nothing and changes no status. The agent answers in its session, and when the
@@ -107,9 +107,11 @@ itself unless it offers a chat UI at parity with the agent's own.
 The server keeps every change to title, status, priority, size, due, waits, labels and area as task events.
 Date and task waits **unblock themselves**: a cron moves the task to `ready` when the wait is over.
 Tasks have a comment thread shared by the owner and the lead. An owner's comment wakes the agent that
-owns the task (its area's lead, else the session the task is delegated to, else the chief of staff). Owner
-comments are Discuss notes (see Discussing an item): the agent answers in its session and adds a short
-note to the task saying what happened, so the record of a decision never lives only in a chat session.
+owns the task (its area's lead, else the session the task is delegated to, else the chief of staff). The
+owner either **Posts** or **Discusses**, from one box: a Post is a plain comment the agent takes into account,
+replying in the thread only if a reply is needed; a Discuss note (see Discussing an item) is answered in the
+agent's session, and the agent adds a short note to the task saying what happened, so the record of a
+decision never lives only in a chat session. Each comment records which it is (`kind`).
 
 ### Areas and the inbox
 `areas/<id>`: `title`, `memo` (where it stands, decisions, open questions), `leadId`, `links[]`, `order`,
