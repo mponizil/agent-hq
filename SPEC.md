@@ -59,7 +59,7 @@ Each edit carries a `note` saying what changed. Every agent reads it at the star
 | `laterLog[]`, `laterUntil` | Moves between Now and Later; an optional day it comes back by itself |
 | `changedAt`, `changeNote` | A lead changed an open item's content, or reopened a decided one with new text, and why (shown as **Updated**) |
 | `deploy`, `approval`, `run`, `runs[]` | For deploy items: what to run, who approved it, and how the run went |
-| `taskId`, `covers[]` | The task this ask is for, and other tasks a shared deploy also ships (both checked to exist). Agents can't create an item without `taskId` |
+| `taskId`, `covers[]` | The task this ask is for, and other tasks a shared deploy also ships (both checked to exist). Agents can't create an item without `taskId`. A clean ship closes both, whatever their status, except a task now waiting on a different open ask |
 
 **Now and Later.** Now is the open items: the badge, notifications and "inbox zero" count only these.
 Later is what the owner set aside, grouped by area, with no badge, optionally until a day: a view in Work (the
@@ -179,7 +179,7 @@ itself or another agent with its own changes.
 | Area | Endpoints |
 |---|---|
 | Brain | `GET /brain`, `PUT /brain {text, if_version, note}`, `GET /brain/history` |
-| Documents | `GET/PUT/PATCH /items/<id>`, `/tasks/<id>`, `/leads/<id>`, `/areas/<id>`, `/views/<id>`, `/briefs/<id>` (the daily brief, not a queue item); list with filters; `GET /items/Q-142`, `/tasks/T-88` by short ref |
+| Documents | `GET/PUT/PATCH /items/<id>`, `/tasks/<id>`, `/leads/<id>`, `/areas/<id>`, `/views/<id>`, `/briefs/<id>` (the daily brief, not a queue item); lists take `status`, `lead`, `kind`, `updated_since`, `ids` (up to 100), `task` (an item's `taskId`), and `sort=decided&before=<decidedAt>\|<id>` for decided items newest first, a page at a time. The app never lists everything: it loads what's live (open and Later items, the newest decisions, unfinished tasks and those done in the last 30 days), refreshes with `updated_since`, and fetches older docs when they're looked at; `GET /items/Q-142`, `/tasks/T-88` by short ref |
 | Media | `PUT /items/<id>/media?caption=…[&replace=1]`, `PATCH /items/<id>/media {supersede: [url]}`, `GET /media/<key>` |
 | Deploys | `POST /items/<id>/deploy` (owner), `POST /items/<id>/deploy-chat-approval` (chief of staff, with the owner's exact words), `POST /items/<id>/lane-dispatch` (chief of staff, small-change lane), `POST /items/<id>/deploy-result` (workflow callback) |
 | Tasks | `GET/POST /tasks/<id>/asks` (an ask is an item for that task: POST creates it open with the task's lead and area and sets the task `waiting-owner` on it in the same call, one open ask per task; `GET /tasks/<id>` includes `asks`, and the task list carries each task's open `ask`), `GET /tasks/<id>/events`, `GET /task-events`, `GET/POST /tasks/<id>/comments`, `GET /comments` |
