@@ -53,7 +53,8 @@ Each edit carries a `note` saying what changed. Every agent reads it at the star
 | `title`, `summary`, `recommendation`, `options[]` | The ask. Summary and recommendation are sanitized Markdown |
 | `links[]`, `media[]` | Links, and screenshots stored privately (media can be superseded, never deleted) |
 | `choice`, `response`, `decidedAt`, `decidedBy` | The owner's decision; the server stamps `decidedAt` on every close. Approving an item that has options must name one of them as `choice` (400 otherwise; no first-option default) |
-| `responses[]` | Every reply the owner gave, oldest first (`{at, by, text, choice, status}`), appended by the server, so a second decision never erases the first |
+| `inputs`, `answers` | Optional instead of `options[]`: what the item asks as controls, and the owner's answers (see Inputs) |
+| `responses[]` | Every reply the owner gave, oldest first (`{at, by, text, choice, status}`, plus `answers` and `attachments` when given), appended by the server, so a second decision never erases the first |
 | `ackedAt`, `outcome` | The lead acknowledged it, and what it did |
 | `laterLog[]`, `laterUntil` | Moves between Now and Later; an optional day it comes back by itself |
 | `changedAt`, `changeNote` | A lead changed an open item's content, or reopened a decided one with new text, and why (shown as **Updated**) |
@@ -74,12 +75,37 @@ the state, next to Reject (Hold on a deploy), Discuss and Later:
 - **Text only:** "Reply". The text is the answer and nothing is approved.
 - **Neither:** the submit is disabled. On an item without options (a deploy, a brief) it is the item's own
   action, Approve & deploy or Got it, with any text as a note.
+- **On a deploy, Reply takes Discuss's place:** enabled only with text, it answers without shipping (the deploy
+  stays unapproved, a queued approval is dropped, and the task goes back to its lead to revise). The owning
+  agent's session link stays on the page.
+- **On an item with inputs:** "Send answers" once every required input is answered (any text as a note);
+  text with answers missing is a "Reply" that approves nothing and carries what's filled in; neither is disabled.
 - **Approving requires an explicit choice.** On an item with options, an approval without one is refused
   (400); the server never falls back to the first option.
 - **Every decision is kept** in `responses[]`.
 
 A decided item shows a one-line summary of the owner's call and a quiet **Reopen** that puts it back in Now
 (none on an approved deploy).
+
+**Inputs.** An item that asks the owner something structured declares `inputs` instead of `options[]`: a
+flat JSON Schema object, one property per question, so the owner answers with controls rather than "reply
+which". Four kinds: **one choice** (`string` with `oneOf: [{const, title}]`), **pick any** (`array` whose `items`
+has `oneOf`, with `minItems`/`maxItems`), **yes/no** (`boolean`) and **short text** (`string` with `pattern`,
+`maxLength`). Layout hints: `x-group` shows consecutive one-choice questions as one table (a choice per row),
+`x-presets` fill several at once, `x-image` shows one of the item's own images on an option (uploaded with
+`?role=input`, kept out of the screenshot gallery), and `default` pre-fills the agent's pick. The server checks
+the shape on every write and refuses options and inputs together; only the owner writes `answers`
+(`{property: value}`), checked against the inputs, and an approval needs every `required` answer. Answers are
+kept on the item and in the `responses[]` entry (with readable "Question: answer" lines that search indexes),
+handed to the lead as data, and `inputs` freeze once the item is decided.
+
+**Attachments.** The owner can attach images to a reply, an approval note or a discussion note on an item. Each is
+uploaded at full size to the item's media with `?role=attachment` (owner only; PNG, JPEG or WebP up to 20 MB; HEIC
+is converted to JPEG in the browser where it can be, and refused with 415 otherwise), kept out of the screenshot
+gallery. The decision names them with `attachments: [url, …]` (up to 10 of this item's own attachments); the server
+moves them onto that reply's `responses[]` entry as `attachments: [{url, caption}]`, so they never carry over to the
+next reply, indexes their captions for search, and hands them to the lead as fetchable URLs. A discussion note
+carries them as links. Images alone count as a reply.
 
 **Discussing an item** without deciding happens in the session of the agent that owns it: its chat UI
 does far more than an instance's web page. Every item page shows that **owning agent** with a link to its
