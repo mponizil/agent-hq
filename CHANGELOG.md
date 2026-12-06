@@ -3,7 +3,17 @@
 Platform changes, newest first. One entry per shipped change; instance-only changes (names, domains,
 allowlist entries, brain edits) don't go here. See `SPEC.md` for the current shape of everything below.
 
+## 2026-12-06
+- **Attach images to your replies.** The Queue answer box takes images (pick, take a photo, drop or paste) with a
+  reply, an approval note or a Discuss note; they're kept full size, shown with that reply, and handed to the lead.
+
+## 2026-12-05
+- **Items with their own controls.** An item can ask with `inputs` (one choice per row, pick any, yes/no, short
+  text) instead of "reply which"; you answer with controls, and the lead gets your answers as data.
+
 ## 2026-12-04
+- **Reply on deploys.** A deploy's decision box has Reply in Discuss's place: it answers without shipping and hands
+  the task back to the lead; Approve & deploy still takes a note.
 - **Post or Discuss.** A task's comment box has Post (a plain comment, answered in the thread only if needed) beside
   Discuss (opens the agent's session); each comment records which it is, and the agent is told.
 
