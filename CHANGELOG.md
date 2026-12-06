@@ -4,6 +4,16 @@ Platform changes, newest first. One entry per shipped change; instance-only chan
 allowlist entries, brain edits) don't go here. See `SPEC.md` for the current shape of everything below.
 
 ## 2026-12-06
+- **The app loads only what's live.** It no longer fetches every item and task: it loads open and Later items,
+  recent decisions and unfinished tasks, refreshes only what changed, and fetches older ones when you open them.
+- **A shipped deploy closes every task it covers,** even one its agent had set active or ready; a task waiting on
+  another open question stays open.
+- **Decided loads 30 at a time.** The decided list shows the newest 30, adds more as you scroll, and scrolls in its
+  own box on wider screens; a link to an older decision still opens it.
+- **Discuss is always there.** With a note it works as before; with nothing written it just opens the agent's
+  session, posting nothing.
+- **Drop images anywhere on an item.** Dragging images over an open item shows a large drop target; dropping
+  attaches them to your reply.
 - **Attach images to your replies.** The Queue answer box takes images (pick, take a photo, drop or paste) with a
   reply, an approval note or a Discuss note; they're kept full size, shown with that reply, and handed to the lead.
 
