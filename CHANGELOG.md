@@ -4,6 +4,15 @@ Platform changes, newest first. One entry per shipped change; instance-only chan
 allowlist entries, brain edits) don't go here. See `SPEC.md` for the current shape of everything below.
 
 ## 2026-12-06
+- **Your notes get a follow-up.** When you approve or reply with a note, the agent can only acknowledge it by
+  naming the task it made for it, or why none is needed; the decided item shows which.
+- **Local sessions are named in threads.** A local session's comments show its token's name beside the agent's,
+  so they're never mistaken for the agent's own, and two local sessions on one agent are told apart.
+- **Local sessions can wait for an answer.** After asking in a task's comments, a local session waits for the
+  reply (`wait_for_reply`) and gets it in the same turn; the MCP server's instructions now explain the
+  local-session protocol.
+- **Agents' comments wake the other side.** A comment by the chief of staff or another agent on a task reaches
+  that task's agent, and a local session's comments reach the chief of staff too.
 - **The app loads only what's live.** It no longer fetches every item and task: it loads open and Later items,
   recent decisions and unfinished tasks, refreshes only what changed, and fetches older ones when you open them.
 - **A shipped deploy closes every task it covers,** even one its agent had set active or ready; a task waiting on
