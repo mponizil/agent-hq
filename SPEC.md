@@ -8,7 +8,7 @@ agents are doing, and the owner's knowledge organized by **area**.
 
 This document describes the platform: the data model, the API, the agent protocol and the deploy flow.
 It contains no instance-specific names, domains or ids. Those live in an instance's own configuration and
-`CLAUDE.md`.
+its agents' instruction files.
 
 ## Principles
 
@@ -29,7 +29,7 @@ It contains no instance-specific names, domains or ids. Those live in an instanc
 | Owner | Decides queue items, edits the brain, adds tasks, comments, captures thoughts into the inbox. |
 | Chief of staff (`cos`) | The owner's main interface. Turns chat into tasks for leads, files the inbox, keeps the queue clean, distills decisions into the brain, posts one daily brief. |
 | Area leads | Each owns an area of work, wakes once a day on a schedule, keeps its card and tasks current. |
-| Dispatcher | A cheap poller that relays the owner's actions (decisions, comments, new tasks, captures) to the right agent within about a minute. |
+| Dispatcher | A cheap poller that relays the owner's actions (decisions, comments, new tasks, captures) to the right agent within about a minute, and agents' comments on each other's tasks: to the task's lead, and a pinned session's (marked `via: pinned`) to the chief of staff as well. Nobody is woken by their own comment. |
 
 ## Data model
 
@@ -52,10 +52,11 @@ Each edit carries a `note` saying what changed. Every agent reads it at the star
 | `status` | `open` (Now), `later`, `approved`, `rejected`, `answered`, `done` |
 | `title`, `summary`, `recommendation`, `options[]` | The ask. Summary and recommendation are sanitized Markdown |
 | `links[]`, `media[]` | Links, and screenshots stored privately (media can be superseded, never deleted) |
-| `choice`, `response`, `decidedAt`, `decidedBy` | The owner's decision; the server stamps `decidedAt` on every close. Approving an item that has options must name one of them as `choice` (400 otherwise; no first-option default) |
 | `inputs`, `answers` | Optional instead of `options[]`: what the item asks as controls, and the owner's answers (see Inputs) |
+| `choice`, `response`, `decidedAt`, `decidedBy` | The owner's decision; the server stamps `decidedAt` on every close. Approving an item that has options must name one of them as `choice` (400 otherwise; no first-option default) |
 | `responses[]` | Every reply the owner gave, oldest first (`{at, by, text, choice, status}`, plus `answers` and `attachments` when given), appended by the server, so a second decision never erases the first |
 | `ackedAt`, `outcome` | The lead acknowledged it, and what it did |
+| `followUp` | What the lead did about the owner's note or reply: a task id, or `none: <why>`. An agent's ack of an item the owner answered with words is refused (400) without it |
 | `laterLog[]`, `laterUntil` | Moves between Now and Later; an optional day it comes back by itself |
 | `changedAt`, `changeNote` | A lead changed an open item's content, or reopened a decided one with new text, and why (shown as **Updated**) |
 | `deploy`, `approval`, `run`, `runs[]` | For deploy items: what to run, who approved it, and how the run went |
@@ -173,16 +174,27 @@ as the agents' channel: thin tools over the same store as the REST API (read the
 update tasks and cards, file the inbox), with the same `if_version` rules, and authenticated like any
 agent. Agents then don't need to know URLs or payload shapes, and every write is attributed by the channel it
 came through: writes from the owner's app are the owner's, writes through MCP or an agent token are an
-agent's. The dispatcher relays only the owner's writes (plus time-based events), so an agent never wakes
-itself or another agent with its own changes.
+agent's. The dispatcher relays the owner's writes, time-based events and agents' comments on each other's tasks
+(see Dispatcher), so an agent never wakes itself with its own changes.
+- **Shape:** stateless JSON-RPC (`initialize`, `tools/list`, `tools/call`), authenticated with an agent token. Each tool
+  is a call to the matching REST route as the same caller, so scopes, `if_version` and refusals are identical; writes
+  are marked as coming through MCP. `initialize` returns short protocol instructions.
+- **Tools:** read `get_brain`, `search`, `list_tasks`, `get_task` (with asks and comments), `list_items`, `get_item`, `get_area`
+  (memo and recent log), `get_lead`, `wait_for_reply` (after asking in a task's comments, wait up to 10 minutes for the first reply by someone else); write `create_task`, `update_task`, `comment_task`, `add_ask`, `update_item`
+  (ack, outcome, change note, links only), `capture`, `update_lead_card`. Approvals, the small-change lane, deletes,
+  brain edits and token admin are not exposed.
+- **Pinned tokens:** a token can be pinned to one lead; it then acts only as that lead. It's for a *pinned session*: an
+  agent session the instance doesn't host (for example one with tools only the owner's own machine has), which must
+  not speak for another lead. Its comments are marked `via: pinned` and carry the token's name.
 
 | Area | Endpoints |
 |---|---|
 | Brain | `GET /brain`, `PUT /brain {text, if_version, note}`, `GET /brain/history` |
-| Documents | `GET/PUT/PATCH /items/<id>`, `/tasks/<id>`, `/leads/<id>`, `/areas/<id>`, `/views/<id>`, `/briefs/<id>` (the daily brief, not a queue item); lists take `status`, `lead`, `kind`, `updated_since`, `ids` (up to 100), `task` (an item's `taskId`), and `sort=decided&before=<decidedAt>\|<id>` for decided items newest first, a page at a time. The app never lists everything: it loads what's live (open and Later items, the newest decisions, unfinished tasks and those done in the last 30 days), refreshes with `updated_since`, and fetches older docs when they're looked at; `GET /items/Q-142`, `/tasks/T-88` by short ref |
+| Search | `GET /search?q=…&kinds=&area=&lead=&since=&limit=` (read scope): full-text search over the raw record (items with every reply and the outcome, tasks, task comments, area logs and memos, the inbox, lead cards, every brain version), ranked by bm25 with the title weighted over the body; each hit has its kind, id and short ref, a snippet, the date and who wrote it. Every search is audited (caller, query, hit count) and `GET /search/usage?since=` lists them, so its use can be reviewed. One SQLite FTS5 table kept in sync by triggers on the source tables, so every write path is indexed; no embeddings. |
+| Documents | `GET/PUT/PATCH /items/<id>`, `/tasks/<id>`, `/leads/<id>`, `/areas/<id>`, `/views/<id>`, `/briefs/<id>` (the daily brief, not a queue item); list with filters (`status`, `lead`, `kind`, `updated_since`, `ids` (up to 100), `task` (an item's `taskId`), and `sort=decided&before=<decidedAt>\|<id>` for decided items newest first, a page at a time); `GET /items/Q-142`, `/tasks/T-88` by short ref. The app never lists everything: it loads what's live (open and Later items, the newest decisions, unfinished tasks and those done in the last 30 days), refreshes with `updated_since`, and fetches older docs when they're looked at |
 | Media | `PUT /items/<id>/media?caption=…[&replace=1]`, `PATCH /items/<id>/media {supersede: [url]}`, `GET /media/<key>` |
 | Deploys | `POST /items/<id>/deploy` (owner), `POST /items/<id>/deploy-chat-approval` (chief of staff, with the owner's exact words), `POST /items/<id>/lane-dispatch` (chief of staff, small-change lane), `POST /items/<id>/deploy-result` (workflow callback) |
-| Tasks | `GET/POST /tasks/<id>/asks` (an ask is an item for that task: POST creates it open with the task's lead and area and sets the task `waiting-owner` on it in the same call, one open ask per task; `GET /tasks/<id>` includes `asks`, and the task list carries each task's open `ask`), `GET /tasks/<id>/events`, `GET /task-events`, `GET/POST /tasks/<id>/comments`, `GET /comments` |
+| Tasks | `GET/POST /tasks/<id>/asks` (an ask is an item for that task: POST creates it open with the task's lead and area and sets the task `waiting-owner` on it in the same call, one open ask per task, and returns the new item in the same shape as a read, with its short ref (`ref: "Q-n"`); `GET /tasks/<id>` includes `asks`, and the task list carries each task's open `ask`), `GET /tasks/<id>/events`, `GET /task-events`, `GET/POST /tasks/<id>/comments`, `GET /tasks/<id>/comments/wait?after=&timeout=` (long-polls for the first comment after `after` that isn't the caller's own, up to 600s), `GET /comments` |
 | Areas, inbox | `GET/POST /areas/<id>/log`, `GET/POST /inbox`, `POST /inbox/<id>/file|dismiss` |
 | Queue | `GET/PUT /queue/busy {minutes, note}` (a self-expiring "hold approvals a moment" banner) |
 | Jobs | `GET /jobs`, `POST /jobs/<id>/run` (owner): the scheduled jobs and a manual run |
@@ -221,6 +233,8 @@ server's own app did, and the chief of staff's own pushes, are skipped).
 message went through. A hit that wasn't confirmed is reported again after a few minutes, so a failed relay (a busy
 session, an errored turn, a restart) is retried instead of lost. Only the owner's actions and server-side events
 raise hits; the same action by an agent raises none, so agents never wake themselves.
+The one exception is the inbox, the chief of staff's one entryway: every new entry wakes it, whoever wrote it (the
+owner, a capture-only token, an agent such as a pinned session through MCP), except its own.
 
 ## Agent protocol
 

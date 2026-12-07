@@ -3,7 +3,19 @@
 Platform changes, newest first. One entry per shipped change; instance-only changes (names, domains,
 allowlist entries, brain edits) don't go here. See `SPEC.md` for the current shape of everything below.
 
+## 2026-12-07
+- **Asks return their short ref.** Creating an ask returns the new item like a read does, with its `Q-` ref, so
+  agents copy it instead of guessing.
+
 ## 2026-12-06
+- **Your notes get a follow-up.** When you approve or reply with a note, the agent can only acknowledge it by
+  naming the task it made for it, or why none is needed; the decided item shows which.
+- **Pinned sessions are named in threads.** A pinned session's comments show its token's name beside the agent's,
+  so they're never mistaken for the agent's own, and two pinned sessions on one agent are told apart.
+- **Pinned sessions can wait for an answer.** After asking in a task's comments, a pinned session waits for the
+  reply (`wait_for_reply`) and gets it in the same turn; the MCP server's instructions explain the protocol.
+- **Agents' comments wake the other side.** A comment by the chief of staff or another agent on a task reaches
+  that task's agent, and a pinned session's comments reach the chief of staff too.
 - **The app loads only what's live.** It no longer fetches every item and task: it loads open and Later items,
   recent decisions and unfinished tasks, refreshes only what changed, and fetches older ones when you open them.
 - **A shipped deploy closes every task it covers,** even one its agent had set active or ready; a task waiting on
@@ -33,6 +45,22 @@ allowlist entries, brain edits) don't go here. See `SPEC.md` for the current sha
   owning agent and opens its session; every item shows that agent with a link to it.
 - **Later moves to Work.** Later is a view in Work, by area; the Queue is Now and Decided. A set-aside item's Start
   is on its task's page.
+- **Fresh on arrival.** Opening the Queue (or any section) refetches, a load that fails right after the app resumes
+  retries within seconds, and a slow older load can no longer overwrite a newer one.
+- **Lighter on the database.** Indexes on status and task events, a poller that reads only recent items and live tasks,
+  and token "last used" stamped at most every 10 minutes: about 95% fewer rows read each minute.
+- **Search usage.** Every search is logged (who, what, how many hits), and `GET /search/usage` lists them, to
+  judge whether search earns its keep.
+
+## 2026-12-02
+- **Search the record.** `GET /search` and an MCP `search` tool: full-text search over items and replies, tasks
+  and comments, area logs and memos, the inbox, lead cards and brain history. Agents search before acting on old asks.
+- **Search fixes.** Hits name who wrote a record (an item's lead, a task's creator) instead of its last editor,
+  and snippets mark the match with «…» so they don't clash with Markdown.
+- **Inbox wakes the chief of staff.** Every new inbox entry wakes it, including captures from agents and pinned
+  sessions; only its own entries don't.
+- **MCP server.** `POST /mcp` serves the API as MCP tools for agent sessions the instance doesn't host, with the
+  same scopes and version rules; tokens can be pinned to one lead.
 
 ## 2026-12-01
 - **Approve when ready.** Approving a deploy the lead is still updating queues the approval for the version you
