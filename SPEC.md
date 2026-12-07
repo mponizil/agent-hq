@@ -250,6 +250,10 @@ owner, a capture-only token, an agent such as a pinned session through MCP), exc
 - **Experiments:** provisional changes get a task that waits on a review date.
 - **Refactors:** small debt is fixed in passing; bigger debt becomes a `refactor` task that a lead picks
   up when it has no ready work.
+- **Weekly tune-up:** once a week the chief of staff reviews the brain (promote settled lessons into their
+  sections, merge repeats, prune what's stale; preferences are read in context, not as dogma), docs drift against
+  how things actually run, open questions, task hygiene and the week's misses (each has a prevention). It brings
+  the owner one item with the proposed changes, or nothing if all is well.
 
 ## Deploys
 

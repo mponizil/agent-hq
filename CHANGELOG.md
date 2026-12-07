@@ -4,6 +4,8 @@ Platform changes, newest first. One entry per shipped change; instance-only chan
 allowlist entries, brain edits) don't go here. See `SPEC.md` for the current shape of everything below.
 
 ## 2026-12-07
+- **Weekly tune-up in the spec.** The chief of staff's weekly review of the brain, docs, questions, tasks and misses
+  is now part of the protocol.
 - **Asks return their short ref.** Creating an ask returns the new item like a read does, with its `Q-` ref, so
   agents copy it instead of guessing.
 
