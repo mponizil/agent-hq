@@ -4,6 +4,15 @@ Platform changes, newest first. One entry per shipped change; instance-only chan
 allowlist entries, brain edits) don't go here. See `SPEC.md` for the current shape of everything below.
 
 ## 2026-12-13
+- **External sessions.** "Local session" becomes **external session**: a session the instance doesn't host and can't
+  message directly, wherever it runs (your computer, another tool, another platform). It reaches the instance only
+  through the MCP server and pulls replies instead of receiving them.
+- **Area log from MCP.** A new `log_area` tool adds an entry to an area's log, so an external session can leave its
+  handoff there; the MCP instructions now carry the pickup check and the external-session protocol.
+- **The small-change lane takes test files.** A change you asked for that also touches the test suites can ship
+  without a separate approval; the Worker, migrations, workflows and the agents' rule file still can't.
+- **Running the dispatcher.** The spec gains lessons from running one: keep the poll loop out of the model, allow its
+  relay calls up front, keep a fallback wake, and rebuild it from the stored brief.
 - **Local sessions follow a protocol.** A session the instance doesn't host (typically on your own computer, in
   another repo) gets the rules from the MCP server's instructions: claim the task, write as the lead that owns it,
   report at each push, PR or scope change, and hand off at the end. Point sessions at those instructions however
@@ -17,6 +26,7 @@ allowlist entries, brain edits) don't go here. See `SPEC.md` for the current sha
   keeps its card current and tells the chief of staff in one line.
 
 ## 2026-12-09
+- **A lead's last run stays current.** When an agent updates its card's summary, the card's last-run time updates with it.
 - **Task hits go to the delegated session first (a change).** A comment or decision about a task delegated to a live
   session now reaches that session before the area's lead, with the lead (or the chief of staff) as a fallback if it's archived.
 - **Items can move to another lead.** A lead hands an open item over with a change note, and your decision goes to

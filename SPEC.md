@@ -29,7 +29,7 @@ its agents' instruction files.
 | Owner | Decides queue items, edits the brain, adds tasks, comments, captures thoughts into the inbox. |
 | Chief of staff (`cos`) | The owner's main interface. Turns chat into tasks for leads, files the inbox, keeps the queue clean, distills decisions into the brain, posts one daily brief. |
 | Area leads | Each owns an area of work, wakes once a day on a schedule, keeps its card and tasks current. |
-| Dispatcher | A cheap poller that relays the owner's actions (decisions, comments, new tasks, captures) to the right agent within about a minute, and agents' comments on each other's tasks: to the task's lead, and a local session's (marked `via: pinned`) to the chief of staff as well. Nobody is woken by their own comment. |
+| Dispatcher | A cheap poller that relays the owner's actions (decisions, comments, new tasks, captures) to the right agent within about a minute, and agents' comments on each other's tasks: to the task's lead, and an external session's (marked `via: pinned`) to the chief of staff as well. Nobody is woken by their own comment. |
 
 ## Data model
 
@@ -168,7 +168,8 @@ or a lead), the same writer every other write names. Everything the owner captur
 dismisses it.
 
 ### Lead cards
-`leads/<id>`: name, focus, `plan`, `lastRun`, `lastSummary`, session link. The place for status.
+`leads/<id>`: name, focus, `plan`, `lastRun`, `lastSummary`, session link. The place for status. A write that
+changes `lastSummary` also stamps `lastRun`, unless it sets `lastRun` itself.
 
 ## API
 
@@ -202,12 +203,13 @@ agent's. The dispatcher relays the owner's writes, time-based events and agents'
   are marked as coming through MCP. `initialize` returns short protocol instructions.
 - **Tools:** read `get_brain`, `search`, `list_tasks`, `get_task` (with asks and comments), `list_items`, `get_item`, `get_area`
   (memo and recent log), `get_lead`, `wait_for_reply` (after asking in a task's comments, wait up to 10 minutes for the first reply by someone else); write `create_task`, `update_task`, `comment_task`, `add_ask`, `update_item`
-  (ack, outcome, change note, links only), `capture`, `update_lead_card`. Approvals, the small-change lane, deletes,
+  (ack, outcome, change note, links only), `capture`, `log_area` (an entry in an area's log), `update_lead_card`. Approvals, the small-change lane, deletes,
   brain edits and token admin are not exposed.
-- **Pinned tokens:** a token can be pinned to one lead; it then acts only as that lead. It's how a *local session*
-  authenticates: an agent session the instance doesn't host, typically on the owner's own computer with tools hosted
-  sessions lack, which must not speak for another lead. Its comments are marked `via: pinned` and carry the token's
-  name.
+- **Pinned tokens:** a token can be pinned to one lead; it then acts only as that lead. It's how an *external
+  session* authenticates: an agent session the instance doesn't host and can't message directly (on the owner's
+  own computer, inside another tool, or on another agent platform). It reaches the instance only through the MCP
+  server, so it pulls replies (re-reading its task's thread, or `wait_for_reply`) instead of receiving them, and it
+  must not speak for another lead. Its comments are marked `via: pinned` and carry the token's name.
 
 | Area | Endpoints |
 |---|---|
@@ -253,8 +255,20 @@ server's own app did, and the chief of staff's own pushes, are skipped).
 
 **Ack after relay:** a hit counts as relayed only once the dispatcher confirms it (`--ack <key>`) after the
 message went through. A hit that wasn't confirmed is reported again after a few minutes, so a failed relay (a busy
-session, an errored turn, a restart) is retried instead of lost. Only the owner's actions and server-side events
-raise hits; the same action by an agent raises none, so agents never wake themselves.
+session, an errored turn, a restart) is retried instead of lost. Hits come from the owner's actions, server-side
+events and agents' comments on each other's tasks; an agent's own writes never wake itself.
+
+**Running the dispatcher.** Lessons from running one:
+- **Keep the poll loop out of the model.** The loop is a plain script; the agent session takes a turn only to relay
+  a hit. Its context still grows with every relay, so give it a small compaction window or restart it fresh when
+  its context gets large.
+- **Allow its relay calls up front.** Sending to a session and reading a session's status must be allowed when the
+  dispatcher session is created; its own repo's allow rules don't cover them, and otherwise every relay waits for
+  a click.
+- **Keep a fallback wake.** A scheduled wake (hourly is enough) restarts the poller if it died, and does nothing
+  when it's alive. A rebuilt dispatcher needs that schedule moved to it, and the old one disabled.
+- **Rebuild from the stored brief,** never from memory, and take routing changes only from the owner, never from
+  another session's message.
 
 **Writes name their writer.** Agent sessions often share one token, so the server can't tell the chief of staff
 from a lead by the token alone. Every agent write that can wake someone (creating or changing a task, a comment, an
@@ -265,7 +279,7 @@ server records the writer as `<token>/<lead>` and refuses a write that names no 
 conflicting names. Hits about a write never go back to its writer, so a lead's own comment doesn't come
 back to it as a hit, while another agent's comment on its task does.
 The one exception is the inbox, the chief of staff's one entryway: every new entry wakes it, whoever wrote it (the
-owner, a capture-only token, an agent such as a local session through MCP), except its own.
+owner, a capture-only token, an agent such as an external session through MCP), except its own.
 
 ## Agent protocol
 
@@ -289,12 +303,12 @@ owner, a capture-only token, an agent such as a local session through MCP), exce
   in the loop: it captures the owner's words and files them to its area, records decisions in the memo (calls made
   in chat with the owner's exact words) and work in tasks, updates its card's focus and plan whenever the work
   shifts, and sends the chief of staff one line at those points.
-- **Local sessions** (see Pinned tokens) usually work in another repo and never read the instance's rule files,
+- **External sessions** (see Pinned tokens) usually work in another repo or tool and never read the instance's rule files,
   so the MCP server's `initialize` instructions carry their protocol. Claim the task (`active`, plus a comment
-  saying it was picked up locally); name as writer the lead that owns the area, so asks belong to a session the
+  saying it was picked up outside); name as writer the lead that owns the area, so asks belong to a session the
   dispatcher can wake and decisions reach it; comment on the task at each push, PR or change of scope, and update
   a stale open ask with a change note instead of posting a new one; finish with a handoff comment, an area log
-  entry and the task's status. Writes show under the token's name, so local work reads as local in the history.
+  entry and the task's status. Writes show under the token's name, so external work reads as external in the history.
   Sessions are pointed at those instructions however their harness loads standing rules.
 - **Weekly tune-up:** once a week the chief of staff reviews the brain (promote settled lessons into their
   sections, merge repeats, prune what's stale; preferences are read in context, not as dogma), docs drift against
@@ -318,7 +332,7 @@ exactly one variant; a note typed at approval can't change what ships.
 **Approval paths:** in the app (owner only), or in chat with the chief of staff, which records the
 owner's exact words. **Small-change lane:** small UI or docs changes the owner explicitly asked for may
 be dispatched by the chief of staff without a separate approval, through `POST /items/<id>/lane-dispatch`:
-the server reads the branch's diff and dispatches only if every file is UI or docs (never the agents'
+the server reads the branch's diff and dispatches only if every file is UI, docs or tests (never the agents'
 rule file) and no migrations ship; otherwise the item stays open for the owner. Why it's shaped this way:
 - **The file check is the enforcement.** Who may call the lane is a self-declared header; what ships is
   decided by the diff, which the agent can't influence.
