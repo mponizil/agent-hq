@@ -29,7 +29,7 @@ its agents' instruction files.
 | Owner | Decides queue items, edits the brain, adds tasks, comments, captures thoughts into the inbox. |
 | Chief of staff (`cos`) | The owner's main interface. Turns chat into tasks for leads, files the inbox, keeps the queue clean, distills decisions into the brain, posts one daily brief. |
 | Area leads | Each owns an area of work, wakes once a day on a schedule, keeps its card and tasks current. |
-| Dispatcher | A cheap poller that relays the owner's actions (decisions, comments, new tasks, captures) to the right agent within about a minute, and agents' comments on each other's tasks: to the task's lead, and a pinned session's (marked `via: pinned`) to the chief of staff as well. Nobody is woken by their own comment. |
+| Dispatcher | A cheap poller that relays the owner's actions (decisions, comments, new tasks, captures) to the right agent within about a minute, and agents' comments on each other's tasks: to the task's lead, and a local session's (marked `via: pinned`) to the chief of staff as well. Nobody is woken by their own comment. |
 
 ## Data model
 
@@ -50,7 +50,7 @@ Each edit carries a `note` saying what changed. Every agent reads it at the star
 | `kind` | `decision`, `review`, `question`, `deploy`, `brief` |
 | `priority` | 1 blocks progress or touches production, data or money; 2 decide this week; 3 idea |
 | `status` | `open` (Now), `later`, `approved`, `rejected`, `answered`, `done` |
-| `title`, `summary`, `recommendation`, `options[]` | The ask. Summary and recommendation are sanitized Markdown |
+| `title`, `summary`, `recommendation`, `options[]` | The ask. Summary and recommendation are sanitized Markdown; a ` ```diff ` block (here and in comments) renders as a word-level diff, removed lines red and added green with the changed words marked |
 | `links[]`, `media[]` | Links, and screenshots stored privately (media can be superseded, never deleted) |
 | `inputs`, `answers` | Optional instead of `options[]`: what the item asks as controls, and the owner's answers (see Inputs) |
 | `choice`, `response`, `decidedAt`, `decidedBy` | The owner's decision; the server stamps `decidedAt` on every close. Approving an item that has options must name one of them as `choice` (400 otherwise; no first-option default) |
@@ -81,6 +81,8 @@ the state, next to Reject (Hold on a deploy), Discuss and Later:
   agent's session link stays on the page.
 - **On an item with inputs:** "Send answers" once every required input is answered (any text as a note);
   text with answers missing is a "Reply" that approves nothing and carries what's filled in; neither is disabled.
+  A separate **Reply** button beside it answers in words only, sending no answers at all: the agent's pre-filled
+  defaults count as complete answers, so without it a question about the form could only ride along with them.
 - **Approving requires an explicit choice.** On an item with options, an approval without one is refused
   (400); the server never falls back to the first option.
 - **Every decision is kept** in `responses[]`.
@@ -100,6 +102,19 @@ the shape on every write and refuses options and inputs together; only the owner
 kept on the item and in the `responses[]` entry (with readable "Question: answer" lines that search indexes),
 handed to the lead as data, and `inputs` freeze once the item is decided.
 
+**Content asks.** When an agent proposes edits to written text (a doc passage, a page, a chat message), each
+passage is an **edit field**: a string input with `x-base` (the original as it is now), `x-source` (where it lives:
+a label, an optional URL, and a kind saying whether the agent writes the approved text there or the owner sends it
+themselves), `x-format` (`markdown`, `plain` or `slack`, how the text is written at its source) and `default` (the
+proposal). The item shows each as a diff with **Accept**, **Edit** and **Reject** (with a note), plus Accept all, and
+a Preview toggle renders the proposal in its format. Each answer is `{outcome: accepted | edited | rejected, text,
+note?}` with the final text; every field needs an outcome to approve, and mixed outcomes are fine. Approving is
+permission to write exactly the approved text to exactly that source, nothing else: the agent re-reads the source
+first and, if the original changed, revises the item instead of writing. Text the owner sends themselves gets a
+**Copy** button (formatted for the destination, with mentions made readable) and is never sent by the agent. Each
+response keeps that round's proposals, so earlier rounds stay visible, and a revision can't re-propose over the
+owner's edits: those are final.
+
 **Attachments.** The owner can attach images to a reply, an approval note or a discussion note on an item. Each is
 uploaded at full size to the item's media with `?role=attachment` (owner only; PNG, JPEG or WebP up to 20 MB; HEIC
 is converted to JPEG in the browser where it can be, and refused with 415 otherwise), kept out of the screenshot
@@ -110,8 +125,8 @@ carries them as links. Images alone count as a reply.
 
 **Discussing an item** without deciding happens in the session of the agent that owns it: its chat UI
 does far more than an instance's web page. Every item page shows that **owning agent** with a link to its
-session. The instance works it out on each read from the item's lead (else the task's delegated session,
-else the chief of staff), the same agent decisions go to, and never stores it, so the link follows the
+session. The instance works it out on each read from the task's delegated session while it's live (else the
+item's lead, else the chief of staff), the same agent decisions go to, and never stores it, so the link follows the
 agent when its session moves. Discuss is an action in the same box as the decision
 (next to the submit, which decides; on a task, beside Post in the thread's box): it sends the owner's note
 to that agent as a comment on the task, marked with the item or task, decides nothing, and opens the
@@ -120,6 +135,9 @@ conversation, decides nothing and changes no status. The agent answers in its se
 discussion goes quiet it adds a short note to the task saying what happened (decided, changed, or left
 open), so the record and search keep the gist. The dialog itself stays in the session. An instance doesn't host the dialog
 itself unless it offers a chat UI at parity with the agent's own.
+
+**Moving an item.** A lead can hand an open item to another lead, or to the chief of staff (`moveTo`, with a change
+note), so the owner's decision goes to whoever now owns the work. A change that changes nothing is refused.
 
 ### Tasks (the work)
 `tasks/<lead>-<slug>`, short ref `T-<n>`. One per piece of work, or `kind: "question"`.
@@ -134,7 +152,9 @@ itself unless it offers a chat UI at parity with the agent's own.
 The server keeps every change to title, status, priority, size, due, waits, labels and area as task events.
 Date and task waits **unblock themselves**: a cron moves the task to `ready` when the wait is over.
 Tasks have a comment thread shared by the owner and the lead. An owner's comment wakes the agent that
-owns the task (its area's lead, else the session the task is delegated to, else the chief of staff). The
+owns the task: the session the task is delegated to while it's live, else its area's lead, else the chief of
+staff. A hit for a delegated session carries a fallback (the lead's session, else the chief of staff's), and the
+dispatcher sends it there when the delegated session turns out to be archived. The
 owner either **Posts** or **Discusses**, from one box: a Post is a plain comment the agent takes into account,
 replying in the thread only if a reply is needed; a Discuss note (see Discussing an item) is answered in the
 agent's session, and the agent adds a short note to the task saying what happened, so the record of a
@@ -142,7 +162,8 @@ decision never lives only in a chat session. Each comment records which it is (`
 
 ### Areas and the inbox
 `areas/<id>`: `title`, `memo` (where it stands, decisions, open questions), `leadId`, `links[]`, `order`,
-plus an append-only **log** of the owner's raw thoughts. Everything the owner captures enters one
+plus an append-only **log** of the owner's raw thoughts. Each log entry records its writer (the chief of staff
+or a lead), the same writer every other write names. Everything the owner captures enters one
 **inbox**. The chief of staff files each entry into an area, which writes the log in the same step, or
 dismisses it.
 
@@ -183,9 +204,10 @@ agent's. The dispatcher relays the owner's writes, time-based events and agents'
   (memo and recent log), `get_lead`, `wait_for_reply` (after asking in a task's comments, wait up to 10 minutes for the first reply by someone else); write `create_task`, `update_task`, `comment_task`, `add_ask`, `update_item`
   (ack, outcome, change note, links only), `capture`, `update_lead_card`. Approvals, the small-change lane, deletes,
   brain edits and token admin are not exposed.
-- **Pinned tokens:** a token can be pinned to one lead; it then acts only as that lead. It's for a *pinned session*: an
-  agent session the instance doesn't host (for example one with tools only the owner's own machine has), which must
-  not speak for another lead. Its comments are marked `via: pinned` and carry the token's name.
+- **Pinned tokens:** a token can be pinned to one lead; it then acts only as that lead. It's how a *local session*
+  authenticates: an agent session the instance doesn't host, typically on the owner's own computer with tools hosted
+  sessions lack, which must not speak for another lead. Its comments are marked `via: pinned` and carry the token's
+  name.
 
 | Area | Endpoints |
 |---|---|
@@ -233,8 +255,17 @@ server's own app did, and the chief of staff's own pushes, are skipped).
 message went through. A hit that wasn't confirmed is reported again after a few minutes, so a failed relay (a busy
 session, an errored turn, a restart) is retried instead of lost. Only the owner's actions and server-side events
 raise hits; the same action by an agent raises none, so agents never wake themselves.
+
+**Writes name their writer.** Agent sessions often share one token, so the server can't tell the chief of staff
+from a lead by the token alone. Every agent write that can wake someone (creating or changing a task, a comment, an
+ask or item, an ack, media, the queue-busy mark, an area log entry) names its writer: the request header
+`X-Agent-Lead: <cos | lead id>`, or an `as` body field as an equivalent for clients that can't set headers. If both
+are sent they must match. A token pinned to a lead implies that lead, and naming any other lead is refused. The
+server records the writer as `<token>/<lead>` and refuses a write that names no writer, an unknown lead, or
+conflicting names. Hits about a write never go back to its writer, so a lead's own comment doesn't come
+back to it as a hit, while another agent's comment on its task does.
 The one exception is the inbox, the chief of staff's one entryway: every new entry wakes it, whoever wrote it (the
-owner, a capture-only token, an agent such as a pinned session through MCP), except its own.
+owner, a capture-only token, an agent such as a local session through MCP), except its own.
 
 ## Agent protocol
 
@@ -250,6 +281,21 @@ owner, a capture-only token, an agent such as a pinned session through MCP), exc
 - **Experiments:** provisional changes get a task that waits on a review date.
 - **Refactors:** small debt is fixed in passing; bigger debt becomes a `refactor` task that a lead picks
   up when it has no ready work.
+- **Pickup check:** before starting a task (or the next step of an approved plan) that the owner last decided or
+  touched more than 2 days ago, or whose area's memo changed since, post a short ask on the task first: what it
+  is, why now, and whether it's still wanted (Go / Re-scope / Drop). An ask answered in the last 2 days counts as
+  fresh. "Take the top ready task" never skips this check.
+- **When the owner works in a lead's session directly** (right for in-the-weeds work), the lead keeps the instance
+  in the loop: it captures the owner's words and files them to its area, records decisions in the memo (calls made
+  in chat with the owner's exact words) and work in tasks, updates its card's focus and plan whenever the work
+  shifts, and sends the chief of staff one line at those points.
+- **Local sessions** (see Pinned tokens) usually work in another repo and never read the instance's rule files,
+  so the MCP server's `initialize` instructions carry their protocol. Claim the task (`active`, plus a comment
+  saying it was picked up locally); name as writer the lead that owns the area, so asks belong to a session the
+  dispatcher can wake and decisions reach it; comment on the task at each push, PR or change of scope, and update
+  a stale open ask with a change note instead of posting a new one; finish with a handoff comment, an area log
+  entry and the task's status. Writes show under the token's name, so local work reads as local in the history.
+  Sessions are pointed at those instructions however their harness loads standing rules.
 - **Weekly tune-up:** once a week the chief of staff reviews the brain (promote settled lessons into their
   sections, merge repeats, prune what's stale; preferences are read in context, not as dogma), docs drift against
   how things actually run, open questions, task hygiene and the week's misses (each has a prevention). It brings

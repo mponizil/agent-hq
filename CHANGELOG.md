@@ -3,7 +3,34 @@
 Platform changes, newest first. One entry per shipped change; instance-only changes (names, domains,
 allowlist entries, brain edits) don't go here. See `SPEC.md` for the current shape of everything below.
 
+## 2026-12-13
+- **Local sessions follow a protocol.** A session the instance doesn't host (typically on your own computer, in
+  another repo) gets the rules from the MCP server's instructions: claim the task, write as the lead that owns it,
+  report at each push, PR or scope change, and hand off at the end. Point sessions at those instructions however
+  their harness loads standing rules. "Local session" replaces "pinned session" in the spec; pinned tokens keep
+  their name, as how a local session authenticates.
+- **Reply in words on items with questions.** A Reply button beside Send answers sends your note with no answers,
+  since the agent's pre-filled picks always counted as complete.
+- **Pickup check.** Before starting a task or plan step nobody has touched in over 2 days, the agent asks whether
+  it's still wanted (Go / Re-scope / Drop) instead of picking it up silently.
+- **Working in a lead's session.** When you work with a lead directly, it captures your words, records decisions,
+  keeps its card current and tells the chief of staff in one line.
+
+## 2026-12-09
+- **Task hits go to the delegated session first (a change).** A comment or decision about a task delegated to a live
+  session now reaches that session before the area's lead, with the lead (or the chief of staff) as a fallback if it's archived.
+- **Items can move to another lead.** A lead hands an open item over with a change note, and your decision goes to
+  the new owner.
+- **Area log entries name their writer.**
+
 ## 2026-12-07
+- **Content asks.** An agent proposes edits to written text as fields you Accept, Edit or Reject one passage at a
+  time, with a diff and a formatted preview. Approving permits writing exactly that text to that source; text you
+  send yourself gets a Copy button instead.
+- **Writes name their writer.** Every agent write that can wake someone says who wrote it, in the `X-Agent-Lead`
+  header or an equivalent `as` field (they must match if both are sent), so hits never go back to the writer, even
+  when sessions share a token. A token pinned to a lead implies that lead.
+- **` ```diff ` blocks render as a word-level diff** in items and comments.
 - **Weekly tune-up in the spec.** The chief of staff's weekly review of the brain, docs, questions, tasks and misses
   is now part of the protocol.
 - **Asks return their short ref.** Creating an ask returns the new item like a read does, with its `Q-` ref, so
