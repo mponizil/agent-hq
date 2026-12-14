@@ -138,6 +138,8 @@ itself unless it offers a chat UI at parity with the agent's own.
 
 **Moving an item.** A lead can hand an open item to another lead, or to the chief of staff (`moveTo`, with a change
 note), so the owner's decision goes to whoever now owns the work. A change that changes nothing is refused.
+The item's `lead` changes, `moves[]` keeps each hand-over, and the owner sees **Updated** with the note; its task
+stays with its lead. Only an open item moves, and an agent changes `lead` only this way.
 
 ### Tasks (the work)
 `tasks/<lead>-<slug>`, short ref `T-<n>`. One per piece of work, or `kind: "question"`.
@@ -330,7 +332,7 @@ pending migrations it was told to expect, ships, and reports the run back to the
 exactly one variant; a note typed at approval can't change what ships.
 
 **Approval paths:** in the app (owner only), or in chat with the chief of staff, which records the
-owner's exact words. **Small-change lane:** small UI or docs changes the owner explicitly asked for may
+owner's exact words. **Small-change lane:** small UI, docs or test changes the owner explicitly asked for may
 be dispatched by the chief of staff without a separate approval, through `POST /items/<id>/lane-dispatch`:
 the server reads the branch's diff and dispatches only if every file is UI, docs or tests (never the agents'
 rule file) and no migrations ship; otherwise the item stays open for the owner. Why it's shaped this way:
