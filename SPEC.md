@@ -148,6 +148,8 @@ note), so the owner's decision goes to whoever now owns the work. A change that 
 | `waitingOn` | Required when blocked: `{on: date, until}`, `{on: task, tasks[]}`, `{on: external, note}`, `{on: cases}`. Waiting on the owner is `waiting-owner`: Now (with an open `itemId`) or Later (`when: later`, optional `until`) |
 | `priority`, `size`, `due`, `labels[]`, `area`, `body`, `links[]` | Planning fields |
 | Question fields | `options[]`, `instances[{date, ref, note}]`, `decideWhen`, `decideAfter`, `leaning` |
+| `claimedBy` | `{by, lead, since, why, seenAt}`: an external session holds the task (see External sessions). Other agents only comment until it's released |
+| `handledBy` | Optional: `{who, url?, note?}` for work someone outside the instance owns (a colleague, another team's board). Agents and the dispatcher leave the task alone; clearing it hands the task back |
 
 The server keeps every change to title, status, priority, size, due, waits, labels and area as task events.
 Date and task waits **unblock themselves**: a cron moves the task to `ready` when the wait is over.
@@ -201,14 +203,18 @@ agent's. The dispatcher relays the owner's writes, time-based events and agents'
 - **Shape:** stateless JSON-RPC (`initialize`, `tools/list`, `tools/call`), authenticated with an agent token. Each tool
   is a call to the matching REST route as the same caller, so scopes, `if_version` and refusals are identical; writes
   are marked as coming through MCP. `initialize` returns short protocol instructions.
-- **Tools:** read `get_brain`, `search`, `list_tasks`, `get_task` (with asks and comments), `list_items`, `get_item`, `get_area`
-  (memo and recent log), `get_lead`, `wait_for_reply` (after asking in a task's comments, wait up to 10 minutes for the first reply by someone else); write `create_task`, `update_task`, `comment_task`, `add_ask`, `update_item`
-  (ack, outcome, change note, links only), `capture`, `log_area` (an entry in an area's log), `update_lead_card`. Approvals, the small-change lane, deletes,
-  brain edits and token admin are not exposed.
+- **Operations:** read the brain, search the record, list and read tasks (with asks and comments), list and read
+  items, read an area (memo and recent log), read a lead card, wait for a reply (after asking in a task's comments,
+  up to 10 minutes for the first reply by someone else) and pull updates since a cursor; write: create and update a
+  task, comment on a task, claim and release a task, ask on a task, update an item (ack, outcome, change note, links
+  only), capture to the inbox, log an area entry, and update a lead card. Approvals, the small-change lane, deletes,
+  brain edits and token admin are not exposed. **Instances name their tools freely** (one reference instance uses
+  `get_brain`, `wait_for_reply`, `comment_task`, `add_ask`, `log_area`, `update_lead_card`, …); docs shared across
+  instances refer to the operations, and the REST API underneath is the fixed contract.
 - **Pinned tokens:** a token can be pinned to one lead; it then acts only as that lead. It's how an *external
   session* authenticates: an agent session the instance doesn't host and can't message directly (on the owner's
   own computer, inside another tool, or on another agent platform). It reaches the instance only through the MCP
-  server, so it pulls replies (re-reading its task's thread, or `wait_for_reply`) instead of receiving them, and it
+  server, so it pulls replies (re-reading its task's thread, waiting for a reply, or pulling updates) instead of receiving them, and it
   must not speak for another lead. Its comments are marked `via: pinned` and carry the token's name.
 
 | Area | Endpoints |
@@ -304,15 +310,32 @@ owner, a capture-only token, an agent such as an external session through MCP), 
   in chat with the owner's exact words) and work in tasks, updates its card's focus and plan whenever the work
   shifts, and sends the chief of staff one line at those points.
 - **External sessions** (see Pinned tokens) usually work in another repo or tool and never read the instance's rule files,
-  so the MCP server's `initialize` instructions carry their protocol. Claim the task (`active`, plus a comment
-  saying it was picked up outside); name as writer the lead that owns the area, so asks belong to a session the
-  dispatcher can wake and decisions reach it; comment on the task at each push, PR or change of scope, and update
-  a stale open ask with a change note instead of posting a new one; finish with a handoff comment, an area log
-  entry and the task's status. Writes show under the token's name, so external work reads as external in the history.
-  Sessions are pointed at those instructions however their harness loads standing rules.
+  so the MCP server's `initialize` instructions carry their protocol. Name as writer the lead that owns the area, so
+  asks belong to a session the dispatcher can wake and decisions reach it; comment on the task at each push, PR or
+  change of scope, and update a stale open ask with a change note instead of posting a new one. Writes show under
+  the token's name, so external work reads as external in the history. Sessions are pointed at those instructions
+  however their harness loads standing rules.
+  - **Claims (recommended):** a session *claims* a task with a reason (the owner's words, or why it picked it up).
+    The server records `claimedBy`, sets the task `active`, comments, and adds a change note to the task's open ask
+    saying who has the work. While it's claimed, every other agent writer (the chief of staff included) only
+    comments; the server refuses its other writes on the task and says who holds the claim, and hits about the task
+    still reach its lead, marked as claimed. The owner is never blocked. The session *releases* the task with a
+    handoff note and a status (ready for its lead, done, or blocked with a wait); done also clears a claim. Where an
+    instance doesn't record claims, a claim is the task set `active` plus a comment saying who picked it up.
+  - **Pulling updates:** a session that can't be woken pulls what others did on its claimed tasks since a cursor
+    (comments, the owner's decisions and replies, task changes), at the start and between steps; waiting for a
+    reply still covers a single question.
+  - **Idle claims:** the claimer's writes and pulls stamp `seenAt`. A claim with no sign of life past the stale
+    threshold the board already uses shows for the task's lead, who may release it with a comment saying why.
+  - **Identity:** a claim binds to the writer identity the server can tell apart. If sessions share a credential the
+    server can't tell the claimer from its siblings; a token per session is what makes a claim enforceable.
+- **Handled elsewhere:** a task with `handledBy` is someone else's to move. Agents leave it alone: the server refuses
+  an agent's ask on it, or a move to `active` or `waiting-owner`, unless the same write clears the marker, and agent
+  task lists skip it by default. The dispatcher relays no hits about it except the owner's own comments and Start.
+  The owner keeps it in view (a "Handled elsewhere" view) and can hand it back. Optional for instances.
 - **Weekly tune-up:** once a week the chief of staff reviews the brain (promote settled lessons into their
   sections, merge repeats, prune what's stale; preferences are read in context, not as dogma), docs drift against
-  how things actually run, open questions, task hygiene and the week's misses (each has a prevention). It brings
+  how things actually run, open questions, task hygiene (idle claims included) and the week's misses (each has a prevention). It brings
   the owner one item with the proposed changes, or nothing if all is well.
 
 ## Deploys
