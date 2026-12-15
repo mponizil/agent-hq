@@ -42,6 +42,8 @@ allowlist entries, brain edits) don't go here. See `SPEC.md` for the current sha
 - **Area log entries name their writer.**
 
 ## 2026-12-07
+- **The idle check waits for shipping deploys.** A task waiting on a deploy that's approved and still running no longer
+  counts as the agent's move; the run's report moves it.
 - **Content asks.** An agent proposes edits to written text as fields you Accept, Edit or Reject one passage at a
   time, with a diff and a formatted preview. Approving permits writing exactly that text to that source; text you
   send yourself gets a Copy button instead.
