@@ -3,6 +3,14 @@
 Platform changes, newest first. One entry per shipped change; instance-only changes (names, domains,
 allowlist entries, brain edits) don't go here. See `SPEC.md` for the current shape of everything below.
 
+## 2026-12-14
+- **Claims for external sessions.** An external session can claim a task (other agents only comment until it's
+  released with a handoff note), pull what happened on its tasks since it last looked, and an idle claim surfaces
+  for the task's lead to release. Recommended; instances without it keep the claim-by-comment.
+- **Handled elsewhere.** An optional task marker for work someone outside the instance owns; agents and the
+  dispatcher leave it alone, and you keep it in view.
+- **MCP operations, not tool names.** The spec lists what the MCP server does; instances name their tools freely.
+
 ## 2026-12-13
 - **External sessions.** "Local session" becomes **external session**: a session the instance doesn't host and can't
   message directly, wherever it runs (your computer, another tool, another platform). It reaches the instance only
