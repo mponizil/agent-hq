@@ -3,6 +3,16 @@
 Platform changes, newest first. One entry per shipped change; instance-only changes (names, domains,
 allowlist entries, brain edits) don't go here. See `SPEC.md` for the current shape of everything below.
 
+## 2026-12-16
+- **Search: one result per brain passage.** A passage that every brain version shares shows once, from the newest
+  version; text only older versions have ranks below current records; recent records get a mild boost.
+- **Release to Later.** An external session that's done for now while you're still deciding releases its task back to
+  your Later (with your words as the reason), not to its lead; a task it claimed from Later goes back there by default.
+
+## 2026-12-15
+- **Blocked means an outside wait.** An agent can't park a task as blocked on an external wait that names you or an
+  approval (that's waiting on you: an ask, or Later), and a blocked task keeps only its wait's own fields.
+
 ## 2026-12-14
 - **Claims for external sessions.** An external session can claim a task (other agents only comment until it's
   released with a handoff note), pull what happened on its tasks since it last looked, and an idle claim surfaces

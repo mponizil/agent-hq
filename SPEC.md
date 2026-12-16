@@ -147,7 +147,7 @@ stays with its lead. Only an open item moves, and an agent changes `lead` only t
 | Field | Meaning |
 |---|---|
 | `status` | `ready`, `active`, `blocked`, `waiting-owner`, `done` |
-| `waitingOn` | Required when blocked: `{on: date, until}`, `{on: task, tasks[]}`, `{on: external, note}`, `{on: cases}`. Waiting on the owner is `waiting-owner`: Now (with an open `itemId`) or Later (`when: later`, optional `until`) |
+| `waitingOn` | Required when blocked: `{on: date, until}`, `{on: task, tasks[]}`, `{on: external, note}`, `{on: cases}`. Waiting on the owner is `waiting-owner`: Now (with an open `itemId`) or Later (`when: later`, optional `until`). The server refuses an agent's external wait whose note or reason names the owner or an approval, and keeps only the fields each kind of wait has |
 | `priority`, `size`, `due`, `labels[]`, `area`, `body`, `links[]` | Planning fields |
 | Question fields | `options[]`, `instances[{date, ref, note}]`, `decideWhen`, `decideAfter`, `leaning` |
 | `claimedBy` | `{by, lead, since, why, seenAt}`: an external session holds the task (see External sessions). Other agents only comment until it's released |
@@ -322,8 +322,9 @@ owner, a capture-only token, an agent such as an external session through MCP), 
     saying who has the work. While it's claimed, every other agent writer (the chief of staff included) only
     comments; the server refuses its other writes on the task and says who holds the claim, and hits about the task
     still reach its lead, marked as claimed. The owner is never blocked. The session *releases* the task with a
-    handoff note and a status (ready for its lead, done, or blocked with a wait); done also clears a claim. Where an
-    instance doesn't record claims, a claim is the task set `active` plus a comment saying who picked it up.
+    handoff note and a status (ready for its lead, later when the owner is deferring, done, or blocked with a wait);
+    done also clears a claim. Where an instance doesn't record claims, a claim is the task set `active` plus a comment
+    saying who picked it up.
   - **Pulling updates:** a session that can't be woken pulls what others did on its claimed tasks since a cursor
     (comments, the owner's decisions and replies, task changes), at the start and between steps; waiting for a
     reply still covers a single question.
