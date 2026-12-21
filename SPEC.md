@@ -29,7 +29,7 @@ its agents' instruction files.
 | Owner | Decides queue items, edits the brain, adds tasks, comments, captures thoughts into the inbox. |
 | Chief of staff (`cos`) | The owner's main interface. Turns chat into tasks for leads, files the inbox, keeps the queue clean, distills decisions into the brain, posts one daily brief. |
 | Area leads | Each owns an area of work, wakes once a day on a schedule, keeps its card and tasks current. |
-| Dispatcher | A cheap poller that relays the owner's actions (decisions, comments, new tasks, captures) to the right agent within about a minute, and agents' comments on each other's tasks: to the task's lead, and an external session's (marked `via: pinned`) to the chief of staff as well. Nobody is woken by their own comment. |
+| Dispatcher | A cheap poller that relays the owner's actions (decisions, comments, new tasks, captures) to the right agent within about a minute, a task another agent adds for a lead (ready or active) to that lead, and agents' comments on each other's tasks: to the task's lead, and an external session's (marked `via: pinned`) to the chief of staff as well. Nobody is woken by their own comment. |
 
 ## Data model
 
@@ -151,9 +151,12 @@ stays with its lead. Only an open item moves, and an agent changes `lead` only t
 | `priority`, `size`, `due`, `labels[]`, `area`, `body`, `links[]` | Planning fields |
 | Question fields | `options[]`, `instances[{date, ref, note}]`, `decideWhen`, `decideAfter`, `leaning` |
 | `claimedBy` | `{by, lead, since, why, seenAt}`: an external session holds the task (see External sessions). Other agents only comment until it's released |
+| `media[]` | Images attached to the task (screenshots, exports), added one at a time through the API, never written directly |
 | `handledBy` | Optional: `{who, url?, note?}` for work someone outside the instance owns (a colleague, another team's board). Agents and the dispatcher leave the task alone; clearing it hands the task back |
 
-The server keeps every change to title, status, priority, size, due, waits, labels and area as task events.
+The server keeps every change to title, status, priority, size, due, waits, labels and area as task events. Creating a
+task returns `possibleDuplicates` when open tasks for the same lead or area look like the same work: a warning, so the
+writer merges instead of stacking.
 Date and task waits **unblock themselves**: a cron moves the task to `ready` when the wait is over.
 Tasks have a comment thread shared by the owner and the lead. An owner's comment wakes the agent that
 owns the task: the session the task is delegated to while it's live, else its area's lead, else the chief of
@@ -169,7 +172,8 @@ decision never lives only in a chat session. Each comment records which it is (`
 plus an append-only **log** of the owner's raw thoughts. Each log entry records its writer (the chief of staff
 or a lead), the same writer every other write names. Everything the owner captures enters one
 **inbox**. The chief of staff files each entry into an area, which writes the log in the same step, or
-dismisses it.
+dismisses it. An entry may carry one image (a screenshot sent with feedback from another app): a capture-only token
+attaches it to an entry it created, and the image follows the entry into the area's log, so every session can see it.
 
 ### Lead cards
 `leads/<id>`: name, focus, `plan`, `lastRun`, `lastSummary`, session link. The place for status. A write that
@@ -314,7 +318,14 @@ owner, a capture-only token, an agent such as an external session through MCP), 
 - **External sessions** (see Pinned tokens) usually work in another repo or tool and never read the instance's rule files,
   so the MCP server's `initialize` instructions carry their protocol. Name as writer the lead that owns the area, so
   asks belong to a session the dispatcher can wake and decisions reach it; comment on the task at each push, PR or
-  change of scope, and update a stale open ask with a change note instead of posting a new one. Writes show under
+  change of scope, and update a stale open ask with a change note instead of posting a new one. Deploy asks come from
+  the task's lead, never an external session (the server refuses them): the session pushes and comments, and the lead
+  verifies and posts the deploy on its own task. Every handoff (a comment or a release) ends with a **Next:** line
+  saying who does what; a next step that needs the owner or is new work goes on an open task, never only in a comment
+  on a done task or in the session's own chat. Anything the owner must look at is attached to the task as an image,
+  not left on the session's machine. Anything a session saves to remember (a preference, a rule, a correction) it also
+  captures to the inbox, quoting the owner's words with the area and lead, so the chief of staff files it where every
+  session sees it; a harness's own memory is a convenience copy at most. Writes show under
   the token's name, so external work reads as external in the history. Sessions are pointed at those instructions
   however their harness loads standing rules.
   - **Claims (recommended):** a session *claims* a task with a reason (the owner's words, or why it picked it up).
@@ -343,7 +354,10 @@ owner, a capture-only token, an agent such as an external session through MCP), 
 
 ## Deploys
 
-A deploy item names `{repo, workflow, ref, inputs: {branch, sha, …}}`. Only allowlisted
+A deploy item names `{repo, workflow, ref, inputs: {branch, sha, …}}`. It may also carry `then: {title, summary,
+options?}`, the owner's steps after a successful run (a store submission, a dashboard toggle): when the run succeeds,
+the server posts it as a new ask on the same task, so the task waits on the owner instead of closing; a failed run
+creates nothing. Only allowlisted
 `repo:workflow@ref` pairs can run. On approval, the server first checks the branch head against the item's
 `sha`: if the lead has pushed a revision the item doesn't show yet, it refuses ("being updated, reload") and
 nothing runs. While a lead has marked the queue as updating, or in that moved-branch case, the owner's Approve

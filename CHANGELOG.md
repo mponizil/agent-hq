@@ -3,6 +3,32 @@
 Platform changes, newest first. One entry per shipped change; instance-only changes (names, domains,
 allowlist entries, brain edits) don't go here. See `SPEC.md` for the current shape of everything below.
 
+## 2026-12-21
+- **A decided item's screenshots are frozen.** Adding a screenshot or option image to an item that's already been decided
+  is refused, as superseding already was, so what was decided on can't change; your own attachments still work.
+- **Screenshots in the inbox.** An inbox entry can carry one image, such as a screenshot sent with in-app feedback; it
+  shows in the inbox, stays with the entry when it's filed into an area, and the chief of staff can attach it to a task.
+- **Attach an image when you capture.** The capture form takes one image (pick it, or paste it into the box); it
+  travels with the entry like any other inbox screenshot.
+
+## 2026-12-18
+- **Steps after a deploy come back as a to-do.** A deploy can name what you do once it's live (submit a build, flip a
+  setting); when the run succeeds, that becomes a new ask on the same task instead of the task closing.
+- **Handoffs end with a Next line.** An external session's handoff says who does what next, and a next step that needs
+  you or is new work goes on an open task, never only in a comment on a finished one or in its own chat.
+- **Duplicate-task warning.** Creating a task that looks like an open one for the same lead or area returns the
+  likely duplicates, so the writer merges instead of stacking.
+- **Images on tasks.** Screenshots and exports can be attached to a task, so what you need to see reaches the app even
+  before there's a queue item for it.
+
+## 2026-12-17
+- **External sessions remember through the inbox.** Anything an external session saves to remember, it also captures,
+  quoting your words, so the chief of staff files it where every session sees it, not only in that harness's memory.
+- **Deploys come from leads.** An external session can't post a deploy ask; it pushes and comments, and the lead
+  verifies and posts the deploy on its own task, so a side ship can't close the session's long-running task.
+- **New tasks wake their lead, whoever filed them.** A task the chief of staff or another agent adds for a lead now
+  reaches that lead within a minute, as yours always did; a lead's own tasks and waiting ones don't.
+
 ## 2026-12-16
 - **Search: one result per brain passage.** A passage that every brain version shares shows once, from the newest
   version; text only older versions have ranks below current records; recent records get a mild boost.
