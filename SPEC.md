@@ -262,8 +262,12 @@ A poller that costs no model tokens while it waits. Every minute it compares the
 already relayed, and wakes the right agent once per event: the owner decided an item, a deploy run
 finished (after a 90-second grace, so a lead watching its own run acks first), the owner added a task or
 commented, a wait ended, a question collected the cases it needed, the owner captured something, the owner pressed Start
-on a parked task, or a watched repo had new activity (for the chief of staff, from the code host's webhook; what the
-server's own app did, and the chief of staff's own pushes, are skipped).
+on a parked task, approved work sat unstarted (below), or a watched repo had new activity (for the chief of staff, from
+the code host's webhook; what the server's own app did, and the chief of staff's own pushes, are skipped).
+
+**Approved but not started:** a task whose latest ask the owner approved, still `ready` and untouched for N hours (4 is
+a reasonable start), becomes a hit to its lead, repeated daily until it moves. It's the backstop to the stop check, which
+only sees a session that is about to stop: this one also reaches a lead that has already stopped.
 
 **Ack after relay:** a hit counts as relayed only once the dispatcher confirms it (`--ack <key>`) after the
 message went through. A hit that wasn't confirmed is reported again after a few minutes, so a failed relay (a busy
@@ -296,7 +300,12 @@ owner, a capture-only token, an agent such as an external session through MCP), 
 ## Agent protocol
 
 - **Every run:** read the brain, act on decided items and acknowledge them, keep tasks and the card
-  current, and stop only when nothing is actionable (a stop hook enforces this).
+  current, and stop only when nothing is actionable (a stop hook enforces this). Actionable includes approved work
+  nobody started: a `ready` task in the lead's areas, or naming the lead, whose latest ask the owner approved. Other
+  `ready` tasks don't hold a stop, so backlog ideas never block one.
+- **Deferring a start:** a lead that can't start approved work now sets the task `blocked` with a `waitingOn` (a date, a
+  task or an outside party), so the server hands it back when a date or task wait ends. A reason that lives only in the
+  acknowledgement is lost: the item is closed and nothing brings the task back.
 - **Items:** lead with one bold line (the ask); short paragraphs and bullets; a recommendation and 2-4
   options; desktop and phone screenshots for product changes. Bundle steps that ship together. Say how an
   item relates to other open items (hard "approve after X", soft "better after X"). Check open items
@@ -349,8 +358,10 @@ owner, a capture-only token, an agent such as an external session through MCP), 
   The owner keeps it in view (a "Handled elsewhere" view) and can hand it back. Optional for instances.
 - **Weekly tune-up:** once a week the chief of staff reviews the brain (promote settled lessons into their
   sections, merge repeats, prune what's stale; preferences are read in context, not as dogma), docs drift against
-  how things actually run, open questions, task hygiene (idle claims included) and the week's misses (each has a prevention). It brings
-  the owner one item with the proposed changes, or nothing if all is well.
+  how things actually run, open questions, task hygiene (idle claims, and work approved but not started) and the
+  week's misses (each has a prevention). It brings the owner one item with the proposed changes, or nothing if all is
+  well. A schedule wakes the chief of staff for it, so it never depends on anyone's memory; every run is recorded,
+  including one that found nothing, and a missed run shows next to the scheduled jobs.
 
 ## Deploys
 
