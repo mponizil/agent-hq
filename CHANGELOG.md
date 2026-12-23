@@ -3,6 +3,16 @@
 Platform changes, newest first. One entry per shipped change; instance-only changes (names, domains,
 allowlist entries, brain edits) don't go here. See `SPEC.md` for the current shape of everything below.
 
+## 2026-12-23
+- **Approved work can't sit unstarted.** A lead can't stop while a task you approved is still `ready` in its areas, and
+  one left untouched for a few hours wakes its lead again, even if that lead had already stopped. Backlog ideas don't
+  count.
+- **A deferred start is a real wait.** When approved work can't start yet, the task is blocked on a date, a task or an
+  outside party, so it comes back when a date or task wait ends instead of living in an acknowledgement.
+- **The tune-up's schedule is in the spec.** A schedule wakes the chief of staff for the weekly tune-up; the spec now asks
+  for a record of every run (also when nothing changed) and for a missed run to show next to the scheduled jobs. Its
+  checklist names approved work nobody started.
+
 ## 2026-12-21
 - **A decided item's screenshots are frozen.** Adding a screenshot or option image to an item that's already been decided
   is refused, as superseding already was, so what was decided on can't change; your own attachments still work.
