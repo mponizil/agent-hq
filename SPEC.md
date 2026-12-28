@@ -329,7 +329,9 @@ owner, a capture-only token, an agent such as an external session through MCP), 
   asks belong to a session the dispatcher can wake and decisions reach it; comment on the task at each push, PR or
   change of scope, and update a stale open ask with a change note instead of posting a new one. Deploy asks come from
   the task's lead, never an external session (the server refuses them): the session pushes and comments, and the lead
-  verifies and posts the deploy on its own task. Every handoff (a comment or a release) ends with a **Next:** line
+  verifies and posts the deploy on its own task. Decision and review asks at a checkpoint are the session's own,
+  on the task the work belongs to, never on a long-running task it holds for other work. Every handoff (a comment or a
+  release) ends with a **Next:** line
   saying who does what; a next step that needs the owner or is new work goes on an open task, never only in a comment
   on a done task or in the session's own chat. Anything the owner must look at is attached to the task as an image,
   not left on the session's machine. Anything a session saves to remember (a preference, a rule, a correction) it also

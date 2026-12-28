@@ -14,6 +14,8 @@ allowlist entries, brain edits) don't go here. See `SPEC.md` for the current sha
   checklist names approved work nobody started.
 
 ## 2026-12-21
+- **External sessions ask at checkpoints.** Their protocol now says plainly that decision and review asks at a checkpoint
+  are theirs to post, on the task the work belongs to (never a long-running one they hold); deploy asks stay with the lead.
 - **A decided item's screenshots are frozen.** Adding a screenshot or option image to an item that's already been decided
   is refused, as superseding already was, so what was decided on can't change; your own attachments still work.
 - **Screenshots in the inbox.** An inbox entry can carry one image, such as a screenshot sent with in-app feedback; it
