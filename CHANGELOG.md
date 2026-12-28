@@ -3,6 +3,14 @@
 Platform changes, newest first. One entry per shipped change; instance-only changes (names, domains,
 allowlist entries, brain edits) don't go here. See `SPEC.md` for the current shape of everything below.
 
+## 2026-12-28
+- **The task is the one primitive, in writing.** The spec now says it outright: every piece of work is one task, and an
+  ask is a step of it, kept as its own record. The queue is the list of tasks waiting on you. Nothing changes in how
+  asks work; this is the model behind "asks on tasks".
+- **Your own to-dos, as an optional part.** An instance can hold work you do yourself as ordinary tasks marked
+  `with: owner`. Agents leave them alone, they show Done instead of decision controls, and they never count toward the
+  badge. An instance that doesn't want them leaves the field out.
+
 ## 2026-12-23
 - **Approved work can't sit unstarted.** A lead can't stop while a task you approved is still `ready` in its areas, and
   one left untouched for a few hours wakes its lead again, even if that lead had already stopped. Backlog ideas don't

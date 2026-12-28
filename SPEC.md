@@ -37,12 +37,23 @@ All documents share one versioned store: `{id, data, version, updatedAt, updated
 optimistic: `PATCH` merges, `PUT` replaces, and both pin `if_version` (409 with the current version if it
 moved). `{"__delete__": true}` removes a field.
 
+**The task is the one primitive for work.** Every piece of work is one task. When a task needs the owner, it carries
+an **ask**: a step of the task, never a separate piece of work. Asks are stored as items, apart from the task, so
+deploy runs and approvals don't conflict with edits to the task, and each ask stays a record of what was asked, what
+was shown and what the owner answered. The owner reads this as one thing:
+- **The queue is the list of tasks waiting on the owner**, each shown by its open ask. Whether it opens an item view
+  or the task page is a layout choice.
+- **The task page shows its open ask** with the decision controls at the top, and its past asks below. A link to an
+  item may lead there.
+- **A decided ask stays readable on its own**, frozen as it was decided, also when it's shown inside its task.
+
 ### Brain
 Free Markdown text holding the owner's preferences and standing judgment, with a full version history.
 Each edit carries a `note` saying what changed. Every agent reads it at the start of every run.
 
 ### Items (the queue)
-`items/<lead>-<yyyymmdd>-<slug>`, plus a short ref `Q-<n>` assigned by the server.
+`items/<lead>-<yyyymmdd>-<slug>`, plus a short ref `Q-<n>` assigned by the server. An item is an ask on a task (see
+above); briefs, and items from before asks belonged to tasks, are the exceptions.
 
 | Field | Meaning |
 |---|---|
@@ -152,6 +163,7 @@ stays with its lead. Only an open item moves, and an agent changes `lead` only t
 | Question fields | `options[]`, `instances[{date, ref, note}]`, `decideWhen`, `decideAfter`, `leaning` |
 | `claimedBy` | `{by, lead, since, why, seenAt}`: an external session holds the task (see External sessions). Other agents only comment until it's released |
 | `media[]` | Images attached to the task (screenshots, exports), added one at a time through the API, never written directly |
+| `with` | Optional, for instances that hold the owner's own to-dos: `agent` (the default) or `owner` (see The owner's own to-dos) |
 | `handledBy` | Optional: `{who, url?, note?}` for work someone outside the instance owns (a colleague, another team's board). Agents and the dispatcher leave the task alone; clearing it hands the task back |
 
 The server keeps every change to title, status, priority, size, due, waits, labels and area as task events. Creating a
@@ -166,6 +178,17 @@ owner either **Posts** or **Discusses**, from one box: a Post is a plain comment
 replying in the thread only if a reply is needed; a Discuss note (see Discussing an item) is answered in the
 agent's session, and the agent adds a short note to the task saying what happened, so the record of a
 decision never lives only in a chat session. Each comment records which it is (`kind`).
+
+**The owner's own to-dos (optional).** An instance can also hold work the owner does: a document to read, a call to
+make. It's an ordinary task marked `with: owner`, not a second kind of record. An instance without this leaves the
+field out, and every task is an agent's.
+- **Who sets it:** the owner, or an agent on the owner's word. Agents may suggest one.
+- **Agents leave it alone:** no first pass, claim, ask or status change, and no reminders about it. They can comment.
+- **Status:** `ready`, `active`, `blocked` or `done`, never `waiting-owner`, which is for an agent's task: one with an open
+  ask, or one the owner set aside for Later. The server refuses the combination, so the two fields can't disagree.
+- **In the app:** it shows Done instead of decision controls, and can sit in the same list as the open asks. It never
+  counts toward the badge, notifications or "inbox zero": those mean an agent is waiting.
+- **Handing over:** setting `with` back to `agent` gives the task to its lead, like a task the owner just added.
 
 ### Areas and the inbox
 `areas/<id>`: `title`, `memo` (where it stands, decisions, open questions), `leadId`, `links[]`, `order`,
